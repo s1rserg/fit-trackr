@@ -1,8 +1,5 @@
 import "dotenv/config";
-import { sql } from "drizzle-orm";
-
-import { db } from "../db";
-import { exercises, workoutTemplateItems } from "../db/schema";
+import { postgres } from "../db";
 import type { WorkoutType } from "../features/workouts/config";
 
 type RawTemplateItem = {
@@ -199,59 +196,7 @@ const TEMPLATES: Record<WorkoutType, RawTemplateItem[]> = {
   ],
 };
 
-async function setupSchema() {
-  const statements = [
-    `DO $$ BEGIN CREATE TYPE workout_type AS ENUM ('A', 'B', 'C'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
-    `DO $$ BEGIN CREATE TYPE progress_metric AS ENUM ('weight', 'reps'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
-    `CREATE TABLE IF NOT EXISTS exercises (
-      id SERIAL PRIMARY KEY,
-      name TEXT NOT NULL UNIQUE,
-      description TEXT,
-      progress_metric progress_metric NOT NULL DEFAULT 'weight'
-    );`,
-    `ALTER TABLE exercises DROP COLUMN IF EXISTS workout_scope;`,
-    `ALTER TABLE exercises DROP COLUMN IF EXISTS note;`,
-    `ALTER TABLE exercises DROP COLUMN IF EXISTS target_reps;`,
-    `ALTER TABLE exercises DROP COLUMN IF EXISTS order_index;`,
-    `DROP TYPE IF EXISTS exercise_scope;`,
-    `CREATE TABLE IF NOT EXISTS workout_template_items (
-      id SERIAL PRIMARY KEY,
-      workout_type workout_type NOT NULL,
-      exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
-      order_index INTEGER NOT NULL,
-      target_sets INTEGER NOT NULL DEFAULT 3,
-      target_reps TEXT NOT NULL DEFAULT '10-12'
-    );`,
-    `CREATE TABLE IF NOT EXISTS workouts (
-      id SERIAL PRIMARY KEY,
-      type workout_type NOT NULL,
-      date_completed TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
-    );`,
-    `CREATE TABLE IF NOT EXISTS performed_exercises (
-      id SERIAL PRIMARY KEY,
-      workout_id INTEGER NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
-      exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE RESTRICT,
-      note TEXT,
-      weight REAL NOT NULL DEFAULT 0,
-      reps INTEGER NOT NULL DEFAULT 0,
-      order_index INTEGER NOT NULL
-    );`,
-  ];
-
-  for (const stmt of statements) {
-    try {
-      await db.execute(sql.raw(stmt));
-    } catch {
-      // ignore
-    }
-  }
-}
-
 async function main() {
-  console.log("Ensuring database schema exists...");
-  await setupSchema();
-
-  console.log("Building complete exercise catalog & template items...");
   const exerciseCatalog = new Map<string, { name: string; description: string; progressMetric: "weight" | "reps" }>();
 
   for (const type of ["A", "B", "C"] as const) {
@@ -281,35 +226,38 @@ async function main() {
     });
   }
 
-  for (const ex of exerciseCatalog.values()) {
-    await db
-      .insert(exercises)
-      .values(ex)
-      .onConflictDoNothing({ target: exercises.name });
-  }
-
-  const insertedExercises = await db.select().from(exercises);
-  const dbExerciseByName = new Map<string, number>(
-    insertedExercises.map((e) => [e.name, e.id]),
+  const items = (["A", "B", "C"] as const).flatMap((type) =>
+    TEMPLATES[type].map((item) => ({
+      workout_type: type,
+      name: item.name,
+      order_index: item.orderIndex,
+      target_sets: item.sets,
+      target_reps: item.reps,
+    })),
   );
+  const [, , templates] = await postgres.transaction((tx) => [
+    tx("LOCK TABLE public.workout_template_items IN SHARE ROW EXCLUSIVE MODE"),
+    tx(`
+      INSERT INTO public.exercises (name, description, progress_metric)
+      SELECT x.name, x.description, x."progressMetric"
+      FROM jsonb_to_recordset($1::jsonb) AS x(name text, description text, "progressMetric" public.progress_metric)
+      WHERE NOT EXISTS (SELECT FROM public.workout_template_items)
+      ON CONFLICT (name) DO NOTHING
+    `, [JSON.stringify([...exerciseCatalog.values()])]),
+    tx(`
+      INSERT INTO public.workout_template_items (workout_type, exercise_id, order_index, target_sets, target_reps)
+      SELECT i.workout_type, e.id, i.order_index, i.target_sets, i.target_reps
+      FROM jsonb_to_recordset($1::jsonb) AS i(
+        workout_type public.workout_type, name text, order_index int, target_sets int, target_reps text
+      )
+      JOIN public.exercises e ON e.name = i.name
+      WHERE NOT EXISTS (SELECT FROM public.workout_template_items)
+      RETURNING id
+    `, [JSON.stringify(items)]),
+  ]);
 
-  await db.delete(workoutTemplateItems);
+  console.log(templates.length ? `Seeded ${templates.length} template items.` : "Existing templates retained.");
 
-  for (const type of ["A", "B", "C"] as const) {
-    for (const item of TEMPLATES[type]) {
-      const exerciseId = dbExerciseByName.get(item.name);
-      if (!exerciseId) continue;
-      await db.insert(workoutTemplateItems).values({
-        workoutType: type,
-        exerciseId,
-        orderIndex: item.orderIndex,
-        targetSets: item.sets,
-        targetReps: item.reps,
-      });
-    }
-  }
-
-  console.log("Seeding complete! Workouts A, B, C templates and schemas verified in Neon Postgres.");
 }
 
 main().catch((error) => {

@@ -1,30 +1,14 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
-
-import { db } from "@/db";
-import { exercises, workoutTemplateItems } from "@/db/schema";
 import type { WorkoutType } from "@/features/workouts/constants";
 import type { ActiveWorkoutData } from "@/features/workouts/types";
 import { getDefaultRepsValue } from "@/features/workouts/utils";
 
-import { getLastPerformanceByExerciseIds } from "./get-last-performance-by-exercise-names";
+import { getLastPerformanceByExerciseIds } from "@/features/training-history/server/get-last-performance-by-exercise-ids";
+import { getWorkoutTemplate } from "@/features/templates/server/get-workout-template";
 
 export async function getActiveWorkoutData(type: WorkoutType): Promise<ActiveWorkoutData> {
-  const templateItems = await db
-    .select({
-      exerciseId: exercises.id,
-      name: exercises.name,
-      description: exercises.description,
-      progressMetric: exercises.progressMetric,
-      targetSets: workoutTemplateItems.targetSets,
-      targetReps: workoutTemplateItems.targetReps,
-      orderIndex: workoutTemplateItems.orderIndex,
-    })
-    .from(workoutTemplateItems)
-    .innerJoin(exercises, eq(workoutTemplateItems.exerciseId, exercises.id))
-    .where(eq(workoutTemplateItems.workoutType, type))
-    .orderBy(workoutTemplateItems.orderIndex);
+  const templateItems = await getWorkoutTemplate(type);
 
   const previousPerformance = await getLastPerformanceByExerciseIds(
     templateItems.map((item) => item.exerciseId).filter((id) => id > 0),
@@ -46,6 +30,8 @@ export async function getActiveWorkoutData(type: WorkoutType): Promise<ActiveWor
         targetSets: item.targetSets,
         targetReps: item.targetReps,
         orderIndex: item.orderIndex,
+        previousHasWarmup: prev?.hasWarmup ?? false,
+        previousSets: prev?.sets ?? [],
         previousWorkoutDate: prev?.workoutDate ?? null,
         setLogs: Array.from({ length: item.targetSets }, (_, setIdx: number) => ({
           setIndex: setIdx + 1,

@@ -3,7 +3,7 @@ import { ArrowLeft, ChartNoAxesCombined } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getExerciseProgress } from "@/features/workouts/server/queries";
+import { getExerciseProgress } from "@/features/training-history/server/get-exercise-progress";
 
 import { ProgressSeriesCard } from "./components";
 

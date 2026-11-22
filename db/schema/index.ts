@@ -3,5 +3,8 @@ export * from "./workouts";
 export * from "./exercises";
 export * from "./workout-template-items";
 export * from "./performed-exercises";
+export * from "./workout-sets";
 export * from "./relations";
 export * from "./types";
+export * from "./history-recovery";
+export * from "./history-corrections";

@@ -12,6 +12,7 @@ import { useActiveWorkoutForm } from "./use-active-workout-form";
 
 export function ActiveWorkoutForm({ workout }: ActiveWorkoutFormProps) {
   const {
+    exerciseCards,
     error,
     form,
     handleCancelWorkout,
@@ -35,7 +36,7 @@ export function ActiveWorkoutForm({ workout }: ActiveWorkoutFormProps) {
     }
   }, []);
 
-  const totalExercisesCount = workout.exercises.length;
+  const totalExercisesCount = exerciseCards.length;
 
   return (
     <form onSubmit={onSubmit} className="flex min-h-full flex-1 flex-col max-w-2xl mx-auto w-full">
@@ -131,13 +132,13 @@ export function ActiveWorkoutForm({ workout }: ActiveWorkoutFormProps) {
 
       {/* Exercises List */}
       <div className="space-y-3.5 pb-32">
-        {workout.exercises.map((exercise, index) => (
+        {exerciseCards.map((exercise, index) => (
           <ExerciseCard
-            key={exercise.name}
+            key={`${exercise.exerciseId}:${exercise.orderIndex}`}
             exercise={exercise}
             exerciseIndex={index}
             form={form}
-            allExercises={workout.exercises}
+            allExercises={exerciseCards}
             onJumpToExercise={handleJumpToExercise}
           />
         ))}

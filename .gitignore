@@ -7,3 +7,4 @@ drizzle
 db/data
 scripts
 backups
+/docs/fit-trackr-rewrite-plan.md

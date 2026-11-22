@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "next lint",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node --import tsx db/tools/migrate.ts",
     "db:push": "drizzle-kit push",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:recover-history": "node --import tsx db/tools/recover-history.ts",
+    "test": "node --import tsx --test features/*/domain/*.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

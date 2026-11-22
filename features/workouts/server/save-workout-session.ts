@@ -2,18 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 
-import { db } from "@/db";
-import { performedExercises, workouts } from "@/db/schema";
+import { hasWorkoutAccess } from "@/features/auth/server-session";
+
 import {
   activeWorkoutSubmissionSchema,
-  type ActiveWorkoutSubmission,
 } from "@/features/workouts/schemas";
-import { summarizeCompletedSets } from "@/features/workouts/utils";
+import { prepareCompletedWorkout } from "../domain/completed-workout";
+import { insertCompletedWorkout } from "./insert-completed-workout";
 import type { SaveWorkoutSessionResult } from "./types";
 
 export async function saveWorkoutSession(
-  input: ActiveWorkoutSubmission,
+  input: unknown,
 ): Promise<SaveWorkoutSessionResult> {
+  if (!await hasWorkoutAccess()) return { success: false, error: "Sign in again to save the workout." };
+
   const parsed = activeWorkoutSubmissionSchema.safeParse(input);
 
   if (!parsed.success) {
@@ -23,43 +25,14 @@ export async function saveWorkoutSession(
     };
   }
 
-  const completedExercises = parsed.data.exercises.filter((exercise) =>
-    exercise.setLogs.some((setLog) => setLog.completed),
-  );
-
-  if (completedExercises.length === 0) {
-    return {
-      success: false,
-      error: "Complete at least one exercise before finishing the workout.",
-    };
-  }
+  const result = prepareCompletedWorkout(parsed.data);
+  if (!result.ok) return { success: false, error: result.error };
 
   try {
-    const [workout] = await db
-      .insert(workouts)
-      .values({
-        type: parsed.data.type,
-        dateCompleted: new Date(),
-      })
-      .returning();
-
-    await db
-      .insert(performedExercises)
-      .values(
-        completedExercises.map((exercise) => {
-          const summary = summarizeCompletedSets(exercise.setLogs, exercise.progressMetric);
-
-          return {
-            workoutId: workout.id,
-            exerciseId: exercise.exerciseId,
-            note: exercise.note.trim() || null,
-            weight: summary.weight,
-            reps: summary.reps,
-            orderIndex: exercise.orderIndex,
-          };
-        }),
-      )
-      .returning();
+    const completedAt = await insertCompletedWorkout(result.workout, parsed.data.clientSessionId);
+    if (!completedAt) {
+      return { success: false, error: "This session was already saved with different sets." };
+    }
 
     revalidatePath("/");
     revalidatePath("/history");
@@ -70,7 +43,7 @@ export async function saveWorkoutSession(
       success: true,
       workout: {
         type: parsed.data.type,
-        dateCompleted: workout.dateCompleted.toISOString(),
+        dateCompleted: completedAt.toISOString(),
       },
     };
   } catch {

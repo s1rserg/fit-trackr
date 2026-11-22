@@ -1,17 +1,25 @@
+import Link from "next/link";
 import { ArrowLeft, History } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ROUTES, SESSION_OFFSET } from "@/features/workouts/constants";
-import { getWorkoutHistory } from "@/features/workouts/server/queries";
+import { getHistoryExerciseOptions, getWorkoutHistory } from "@/features/training-history/server/get-workout-history";
 
 import { HistoryWorkoutCard } from "./components";
 import { formatWorkoutDateTime } from "../utils/format-date";
 
 export const dynamic = "force-dynamic";
 
-export default async function HistoryPage() {
-  const history = await getWorkoutHistory();
+export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ review?: string }> }) {
+  const reviewOnly = (await searchParams).review === "1";
+  const [history, exerciseOptions] = await Promise.all([getWorkoutHistory(), getHistoryExerciseOptions()]);
   const totalRecordedCount = history.length;
+  const sessions = history.map((workout, index) => ({
+    workout: reviewOnly ? {
+      ...workout, performedExercises: workout.performedExercises.filter((exercise) => exercise.recovery?.status === "needs_review"),
+    } : workout,
+    sessionNumber: totalRecordedCount - index + SESSION_OFFSET,
+  })).filter(({ workout }) => !reviewOnly || workout.performedExercises.length > 0);
 
   return (
     <main className="flex flex-1 flex-col gap-4 max-w-2xl mx-auto w-full pb-8">
@@ -37,20 +45,29 @@ export default async function HistoryPage() {
         </div>
       </div>
 
-      {totalRecordedCount === 0 ? (
+      <div className="flex gap-2">
+        <Button asChild size="sm" variant={reviewOnly ? "ghost" : "outline"}>
+          <Link href="/history">All workouts</Link>
+        </Button>
+        <Button asChild size="sm" variant={reviewOnly ? "outline" : "ghost"}>
+          <Link href="/history?review=1">Needs review</Link>
+        </Button>
+      </div>
+
+      {sessions.length === 0 ? (
         <div className="athletic-card rounded-2xl p-6 text-center text-sm text-zinc-400">
-          No workouts logged yet. Start a session from the home screen!
+          {reviewOnly ? "No entries need review." : "No workouts logged yet. Start a session from the home screen!"}
         </div>
       ) : (
         <div className="space-y-3.5">
-          {history.map((workout, index) => {
-            const sessionNumber = totalRecordedCount - index + SESSION_OFFSET;
+          {sessions.map(({ workout, sessionNumber }) => {
             const formattedDate = formatWorkoutDateTime(workout.dateCompleted);
 
             return (
               <HistoryWorkoutCard
                 key={workout.id}
                 workout={workout}
+                exerciseOptions={exerciseOptions}
                 sessionNumber={sessionNumber}
                 formattedDate={formattedDate}
               />

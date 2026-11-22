@@ -1,18 +1,22 @@
 import { Calendar, FileText } from "lucide-react";
 
 import { ParsedChipsPreview } from "@/app/workouts/[type]/components/active-workout-form/components/parsed-chips-preview";
+import { getPerformance, getRecoveryLabel, getRecoveryReason, hasKnownWeight } from "@/features/training-history/domain/performance";
+import { HistoryDateCorrection, HistoryExerciseCorrection, type ExerciseOption } from "./history-correction-form";
 import { WORKOUT_METADATA, type WorkoutType } from "@/features/workouts/constants";
-import { parseShorthandInput } from "@/features/workouts/parser";
-import type { getWorkoutHistory } from "@/features/workouts/server/queries";
+import { setChips } from "@/features/workouts/domain/workout-entry";
+import type { getWorkoutHistory } from "@/features/training-history/server/get-workout-history";
 
 interface HistoryWorkoutCardProps {
   workout: Awaited<ReturnType<typeof getWorkoutHistory>>[number];
+  exerciseOptions: ExerciseOption[];
   sessionNumber: number;
   formattedDate: string;
 }
 
 export function HistoryWorkoutCard({
   workout,
+  exerciseOptions,
   sessionNumber,
   formattedDate,
 }: HistoryWorkoutCardProps) {
@@ -37,6 +41,7 @@ export function HistoryWorkoutCard({
           <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-mono pt-0.5">
             <Calendar className="h-3 w-3 text-zinc-500" />
             <span>{formattedDate}</span>
+            <HistoryDateCorrection id={workout.id} revision={workout.historyRevision} date={workout.dateCompleted.toISOString()} />
           </div>
         </div>
 
@@ -48,9 +53,15 @@ export function HistoryWorkoutCard({
       {/* Exercises List with Permanent Notes */}
       <div className="space-y-2.5">
         {workout.performedExercises.map((performedExercise) => {
-          const parsedNote = performedExercise.note
-            ? parseShorthandInput(performedExercise.note, performedExercise.weight)
-            : null;
+          const { exercise, recovery } = performedExercise;
+          const sets = performedExercise.sets.map(({ setIndex, weight, reps }) => ({
+            setIndex, weight: Number(weight), reps,
+          }));
+          const warmup = recovery?.hasWarmup ?? performedExercise.hasWarmup;
+          const chips = setChips(sets, warmup);
+          const status = getRecoveryLabel(recovery?.status, sets.length > 0);
+          const summary = getPerformance(performedExercise, sets, exercise.progressMetric);
+          const knownWeight = hasKnownWeight(exercise.progressMetric, summary.weight, sets.length > 0);
 
           return (
             <div
@@ -61,26 +72,33 @@ export function HistoryWorkoutCard({
                 <p className="font-semibold text-xs text-zinc-100">
                   {performedExercise.exercise.name}
                 </p>
-                <div className="text-right font-mono flex items-center gap-2 text-xs">
-                  <span className="font-bold text-white">
-                    {performedExercise.weight} kg
-                  </span>
-                  <span className="text-zinc-400">
-                    × {performedExercise.reps} reps
-                  </span>
+                <div className="text-right font-mono text-xs">
+                  <span className="font-bold text-white">{knownWeight ? `${summary.weight} kg` : "Weight unknown"}</span>
+                  {summary.reps > 0 && <span className="ml-2 text-zinc-400">× {summary.reps} reps</span>}
                 </div>
               </div>
 
-              {/* Permanent Exercise Note & Parsed Chips */}
+              {status && <p className="text-xs text-zinc-400">{status}</p>}
+              <ParsedChipsPreview chips={chips} />
+              {recovery?.status === "needs_review" && (
+                <p className="text-xs text-amber-300">{getRecoveryReason(recovery.reason)}</p>
+              )}
+              <HistoryExerciseCorrection
+                key={performedExercise.historyRevision}
+                id={performedExercise.id}
+                revision={performedExercise.historyRevision}
+                exerciseId={exercise.id}
+                options={exerciseOptions}
+                sets={sets.length ? sets : recovery?.proposedSets ?? []}
+                hasWarmup={warmup}
+              />
+
               {performedExercise.note ? (
                 <div className="rounded-lg bg-zinc-950/70 border border-zinc-800/80 p-2 space-y-1">
                   <div className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-300">
                     <FileText className="h-3 w-3 text-zinc-500 flex-shrink-0" />
                     <span>{performedExercise.note}</span>
                   </div>
-                  {parsedNote && parsedNote.chips.length > 0 && (
-                    <ParsedChipsPreview chips={parsedNote.chips} />
-                  )}
                 </div>
               ) : null}
             </div>

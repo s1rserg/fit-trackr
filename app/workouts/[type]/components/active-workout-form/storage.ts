@@ -1,3 +1,4 @@
+import { WORKOUT_DRAFT_VERSION } from "@/features/workouts/domain/workout-draft";
 import type { ActiveWorkoutSubmission } from "@/features/workouts/schemas";
 
 const ACTIVE_WORKOUT_DRAFT_KEY_PREFIX = "fittrackr:active-workout";
@@ -24,7 +25,7 @@ export function writeActiveWorkoutDraft(
 
   window.localStorage.setItem(
     getActiveWorkoutDraftKey(workoutType),
-    JSON.stringify(values),
+    JSON.stringify({ ...values, draftVersion: WORKOUT_DRAFT_VERSION }),
   );
 }
 

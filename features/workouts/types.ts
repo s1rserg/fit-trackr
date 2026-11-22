@@ -17,6 +17,8 @@ export type ActiveWorkoutExercise = {
   targetReps: string;
   orderIndex: number;
   previousWorkoutDate: Date | null;
+  previousHasWarmup: boolean;
+  previousSets: WorkoutSetLog[];
   setLogs: WorkoutSetLog[];
 };
 

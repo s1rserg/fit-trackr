@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 
-import type { ParsedChip } from "@/features/workouts/parser";
+import type { ParsedChip } from "@/features/workouts/domain/workout-entry";
 
 interface ParsedChipsPreviewProps {
   chips: readonly ParsedChip[];

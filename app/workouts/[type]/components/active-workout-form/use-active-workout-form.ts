@@ -9,7 +9,8 @@ import {
   activeWorkoutSubmissionSchema,
   type ActiveWorkoutSubmission,
 } from "@/features/workouts/schemas";
-import { saveWorkoutSession } from "@/features/workouts/server/actions";
+import type { SaveWorkoutSessionResult } from "@/features/workouts/server/types";
+import { decodeWorkoutDraft, getDraftExerciseCards } from "@/features/workouts/domain/workout-draft";
 import type { ActiveWorkoutData } from "@/features/workouts/types";
 import { rememberCompletedWorkout } from "@/features/workouts/completed-workout-storage";
 import { ROUTES } from "@/features/workouts/constants";
@@ -22,10 +23,12 @@ import {
 
 export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
   const router = useRouter();
+  const [exerciseCards, setExerciseCards] = useState(workout.exercises);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const draftRestoredRef = useRef(false);
   const draftClosedRef = useRef(false);
+  const preserveInvalidDraft = useRef(false);
 
   const emptySession: ActiveWorkoutSubmission = {
     type: workout.type,
@@ -34,13 +37,16 @@ export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
       name: exercise.name,
       description: exercise.description,
       note: "",
+      rawInput: "",
+      hasWarmup: false,
+      inputError: "",
       progressMetric: exercise.progressMetric,
       targetSets: exercise.targetSets,
       targetReps: exercise.targetReps,
       orderIndex: exercise.orderIndex,
       setLogs: exercise.setLogs.map((setLog) => ({
         setIndex: setLog.setIndex,
-        weight: 0,
+        weight: setLog.weight,
         reps: 0,
         completed: false,
       })),
@@ -65,18 +71,18 @@ export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
       return;
     }
 
-    try {
-      const parsedDraft = JSON.parse(rawDraft);
-      if (parsedDraft && parsedDraft.type === workout.type) {
-        form.reset(parsedDraft);
-      }
-    } catch {
-      clearActiveWorkoutDraft(workout.type);
+    const draft = decodeWorkoutDraft(rawDraft, workout.type);
+    if (draft) {
+      form.reset(draft);
+      setExerciseCards(getDraftExerciseCards(draft, workout.exercises));
+    } else {
+      preserveInvalidDraft.current = true;
+      setError("This saved draft could not be loaded. Use Clear session to start a new workout.");
     }
-  }, [form, workout.type]);
+  }, [form, workout.type, workout.exercises]);
 
   const saveDraft = useCallback(() => {
-    if (draftClosedRef.current) return;
+    if (draftClosedRef.current || preserveInvalidDraft.current) return;
 
     const currentValues = form.getValues();
     if (currentValues.type !== workout.type) return;
@@ -110,12 +116,23 @@ export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
 
   const handleClearSession = () => {
     if (isPending || draftClosedRef.current) return;
+    preserveInvalidDraft.current = false;
     form.reset(emptySession);
+    setExerciseCards(workout.exercises);
     clearActiveWorkoutDraft(workout.type);
     setError(null);
   };
 
   const onSubmit = form.handleSubmit((values) => {
+    if (preserveInvalidDraft.current) {
+      setError("Clear the unreadable draft before saving a new workout.");
+      return;
+    }
+    if (values.exercises.some((exercise) => exercise.inputError)) {
+      setError("Fix the invalid set entry before finishing.");
+      return;
+    }
+
     const totalExercises = values.exercises.length;
     const completedCount = values.exercises.filter((ex) => {
       const targetSets = ex.targetSets || 3;
@@ -134,15 +151,27 @@ export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
 
     setError(null);
 
+    const clientSessionId = form.getValues("clientSessionId") ?? crypto.randomUUID();
+    form.setValue("clientSessionId", clientSessionId);
+    const submission = { ...values, clientSessionId };
     startTransition(async () => {
-      writeActiveWorkoutDraft(workout.type, values);
+      writeActiveWorkoutDraft(workout.type, submission);
       if (!navigator.onLine) {
         setError("You are offline. Your workout is saved on this device; reconnect and tap Finish Workout again.");
         return;
       }
-      let result: Awaited<ReturnType<typeof saveWorkoutSession>>;
+      let result: SaveWorkoutSessionResult;
       try {
-        result = await saveWorkoutSession(values);
+        const response = await fetch("/api/workout-sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(submission),
+        });
+        if (response.redirected) {
+          setError("Sign in again before syncing this workout. Your draft is saved on this device.");
+          return;
+        }
+        result = await response.json() as SaveWorkoutSessionResult;
       } catch {
         setError("Could not reach the server. Your workout is saved on this device; reconnect and try again.");
         return;
@@ -169,7 +198,7 @@ export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
         );
       }
     });
-  });
+  }, () => setError("Check your set values and comment length before finishing."));
 
   // Tapping the X button leaves the workout and saves your progress (does not delete it)
   const handleCancelWorkout = () => {
@@ -178,6 +207,7 @@ export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
   };
 
   return {
+    exerciseCards,
     error,
     form,
     handleCancelWorkout,

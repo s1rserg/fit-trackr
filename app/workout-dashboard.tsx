@@ -41,21 +41,29 @@ export function WorkoutDashboard({
   serverWorkoutDateLabel: string | null;
   totalSessionsCount: number;
 }) {
+  const [offline, setOffline] = useState(false);
   const [cachedWorkout, setCachedWorkout] = useState<CompletedWorkoutSummary | null>(null);
 
   useEffect(() => {
-    const update = () => setCachedWorkout(readCompletedWorkout());
+    const update = () => {
+      setOffline(!navigator.onLine);
+      setCachedWorkout(readCompletedWorkout());
+    };
     if (serverWorkout) rememberCompletedWorkout(serverWorkout);
     update();
     window.addEventListener("pageshow", update);
     window.addEventListener("storage", update);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
     return () => {
       window.removeEventListener("pageshow", update);
       window.removeEventListener("storage", update);
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
     };
   }, [serverWorkout]);
 
-  const newerCachedWorkout = cachedWorkout &&
+  const newerCachedWorkout = offline && cachedWorkout &&
     (!serverWorkout || Date.parse(cachedWorkout.dateCompleted) > Date.parse(serverWorkout.dateCompleted))
       ? cachedWorkout
       : null;

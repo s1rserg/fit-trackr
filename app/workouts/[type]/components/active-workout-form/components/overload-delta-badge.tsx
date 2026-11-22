@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 
-import type { ParsedSet } from "@/features/workouts/parser";
+import type { ParsedSet } from "@/features/workouts/domain/workout-entry";
 
 interface OverloadDeltaBadgeProps {
   currentSets: readonly ParsedSet[];

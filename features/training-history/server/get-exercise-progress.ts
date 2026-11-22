@@ -4,11 +4,14 @@ import { asc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { exercises, performedExercises, workouts } from "@/db/schema";
+import { getPerformance, hasKnownWeight } from "@/features/training-history/domain/performance";
+import { getRecordedSets } from "./get-recorded-sets";
 import type { ExerciseProgressSeries } from "@/features/workouts/types";
 
 export async function getExerciseProgress(): Promise<ExerciseProgressSeries[]> {
   const rows = await db
     .select({
+      performedExerciseId: performedExercises.id,
       exerciseId: performedExercises.exerciseId,
       workoutId: workouts.id,
       workoutType: workouts.type,
@@ -29,13 +32,17 @@ export async function getExerciseProgress(): Promise<ExerciseProgressSeries[]> {
       asc(performedExercises.orderIndex),
     );
 
-  const grouped = new Map<string, ExerciseProgressSeries>();
-  for (const row of rows) {
+  const recordedSets = await getRecordedSets(rows.map((row) => row.performedExerciseId));
+  const grouped = new Map<number, ExerciseProgressSeries>();
+  for (const stored of rows) {
+    const sets = recordedSets.get(stored.performedExerciseId) ?? [];
+    const row = { ...stored, ...getPerformance(stored, sets, stored.progressMetric) };
+    if (row.reps <= 0 || !hasKnownWeight(row.progressMetric, row.weight, sets.length > 0)) continue;
     const value = row.progressMetric === "reps" ? row.reps : row.weight;
-    const existing = grouped.get(row.name);
+    const existing = grouped.get(row.exerciseId);
 
     if (!existing) {
-      grouped.set(row.name, {
+      grouped.set(row.exerciseId, {
         name: row.name,
         description: row.description ?? "",
         progressMetric: row.progressMetric,

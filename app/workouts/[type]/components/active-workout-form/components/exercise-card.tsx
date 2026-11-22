@@ -62,6 +62,7 @@ export const ExerciseCard = memo(function ExerciseCard({
     previousReps,
     isCompleted,
     fallbackWeight,
+    inputError,
     handleTextChange,
     handleToggleComplete,
     applyPreviousNote,
@@ -123,13 +124,13 @@ export const ExerciseCard = memo(function ExerciseCard({
       </div>
 
       {/* Previous Session Reference */}
-      {exercise.note && (
+      {exercise.previousWorkoutDate ? (
         <div className="mt-3 rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-3 space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase tracking-wider font-semibold text-zinc-400 flex items-center gap-1.5">
               <History className="h-3.5 w-3.5 text-zinc-500" /> Last Session
             </span>
-            <button
+            {!!parsedPrevious?.sets.length && <button
               type="button"
               onClick={applyPreviousNote}
               className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
@@ -137,13 +138,15 @@ export const ExerciseCard = memo(function ExerciseCard({
             >
               <Copy className="h-3 w-3" />
               <span>Use</span>
-            </button>
+            </button>}
           </div>
 
-          <p className="text-sm font-mono text-zinc-200">{exercise.note}</p>
-          {parsedPrevious && <ParsedChipsPreview chips={parsedPrevious.chips} />}
+          {exercise.note && <p className="text-sm font-mono text-zinc-200">{exercise.note}</p>}
+          {parsedPrevious
+            ? <ParsedChipsPreview chips={parsedPrevious.chips} />
+            : previousReps > 0 && <p className="text-xs text-zinc-400">{previousWeight > 0 ? `${previousWeight} kg × ` : ""}{previousReps} reps · summary</p>}
         </div>
-      )}
+      ) : null}
 
       {/* Shorthand Input & Done Checkbox */}
       <div className="mt-3 space-y-2">
@@ -169,8 +172,10 @@ export const ExerciseCard = memo(function ExerciseCard({
             <Input
               id={`shorthand-${exerciseIndex}`}
               value={rawText}
+              maxLength={1000}
+              aria-invalid={Boolean(inputError)}
               onChange={(e) => handleTextChange(e.target.value)}
-              placeholder={fallbackWeight > 0 ? `r ${fallbackWeight}x12 12 12` : "r 12 12 12"}
+              placeholder={fallbackWeight > 0 || exercise.progressMetric === "reps" ? "12 12 12" : "70x12 12 12"}
               className="bg-zinc-900 border-zinc-700/80 text-white font-mono text-base placeholder:text-zinc-600 focus-visible:ring-zinc-500 h-11"
             />
           </div>
@@ -195,6 +200,7 @@ export const ExerciseCard = memo(function ExerciseCard({
           </div>
         </div>
 
+        {inputError && <p role="alert" className="text-xs text-amber-300">{inputError}</p>}
         {/* Live Parsed Preview Chips */}
         {parsed.chips.length > 0 && <ParsedChipsPreview chips={parsed.chips} />}
       </div>

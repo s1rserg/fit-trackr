@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import {
   getExerciseRecentHistory,
   type ExerciseRecentHistoryItem,
-} from "@/features/exercises/server/get-exercise-recent-history";
-import { parseShorthandInput } from "@/features/workouts/parser";
+} from "@/features/training-history/server/get-exercise-recent-history";
+import { setChips } from "@/features/workouts/domain/workout-entry";
 
 import { ParsedChipsPreview } from "./parsed-chips-preview";
 
@@ -29,18 +29,13 @@ function formatDate(date: Date | string): string {
   });
 }
 
-// In-memory session cache to avoid repeated server fetches
-const historyCache = new Map<number, ExerciseRecentHistoryItem[]>();
-
 export function ExerciseHistorySheet({
   exerciseId,
   exerciseName,
   isOpen,
   onClose,
 }: ExerciseHistorySheetProps) {
-  const [history, setHistory] = useState<ExerciseRecentHistoryItem[]>(() => {
-    return historyCache.get(exerciseId) || [];
-  });
+  const [history, setHistory] = useState<ExerciseRecentHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -48,21 +43,14 @@ export function ExerciseHistorySheet({
     setMounted(true);
   }, []);
 
-  // Fetch history when opened (serves from cache if already fetched)
+  // Fetch history when opened so saved corrections are visible.
   useEffect(() => {
     if (!isOpen || !exerciseId) return;
-
-    if (historyCache.has(exerciseId)) {
-      setHistory(historyCache.get(exerciseId)!);
-      setIsLoading(false);
-      return;
-    }
 
     let isMounted = true;
     setIsLoading(true);
 
     getExerciseRecentHistory(exerciseId, 5).then((data) => {
-      historyCache.set(exerciseId, data);
       if (isMounted) {
         setHistory(data);
         setIsLoading(false);
@@ -135,12 +123,12 @@ export function ExerciseHistorySheet({
               No previous sessions recorded for this exercise yet.
             </div>
           ) : (
-            history.map((item, idx) => {
-              const parsedNote = item.note ? parseShorthandInput(item.note, item.weight) : null;
+            history.map((item) => {
+              const chips = setChips(item.sets, item.hasWarmup);
 
               return (
                 <div
-                  key={`${item.workoutId}-${idx}`}
+                  key={item.performedExerciseId}
                   className="rounded-xl border border-zinc-800/80 bg-zinc-900/70 p-3 space-y-1.5"
                 >
                   <div className="flex items-center justify-between text-sm">
@@ -151,17 +139,16 @@ export function ExerciseHistorySheet({
                     </div>
 
                     <div className="font-mono text-sm">
-                      <strong className="text-white">{item.weight} kg</strong>
+                      <strong className="text-white">{item.knownWeight ? `${item.weight} kg` : "Weight unknown"}</strong>
                       <span className="text-zinc-400 ml-1">× {item.reps}</span>
                     </div>
                   </div>
 
+                  {item.recoveryLabel && <p className="text-xs text-zinc-400">{item.recoveryLabel}</p>}
+                  <ParsedChipsPreview chips={chips} />
                   {item.note && (
                     <div className="rounded-lg bg-zinc-950 border border-zinc-800/60 p-2 space-y-1">
                       <p className="text-xs font-mono text-zinc-300">{item.note}</p>
-                      {parsedNote && parsedNote.chips.length > 0 && (
-                        <ParsedChipsPreview chips={parsedNote.chips} />
-                      )}
                     </div>
                   )}
                 </div>
