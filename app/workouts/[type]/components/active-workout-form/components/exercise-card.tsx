@@ -71,6 +71,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   return (
     <div
       id={`exercise-card-${exerciseIndex}`}
+      data-exercise-name={exercise.name}
       className="athletic-card rounded-2xl p-4 transition-all duration-300"
     >
       {/* Exercise Header */}

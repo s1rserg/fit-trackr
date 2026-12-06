@@ -1,0 +1,30 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/rest_exercise"
+        style="@style/TextAppearance.Compat.Notification.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1" />
+
+    <Chronometer
+        android:id="@+id/rest_countdown"
+        style="@style/TextAppearance.Compat.Notification.Title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/rest_first" style="@style/RestTimerAction" />
+        <Button android:id="@+id/rest_second" style="@style/RestTimerAction" />
+        <Button android:id="@+id/rest_third" style="@style/RestTimerAction" />
+        <Button android:id="@+id/rest_fourth" style="@style/RestTimerAction" />
+    </LinearLayout>
+</LinearLayout>

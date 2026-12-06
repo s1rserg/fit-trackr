@@ -34,3 +34,23 @@ For rollout, take a fresh production backup, run both migrations and historical 
 npm test
 npm run build
 ```
+
+## Android rest timer
+
+The Android app opens the HTTPS fit-trackr deployment in Capacitor. Deploy the
+matching web changes first. Build with JDK 21 and the Android SDK for API 35.
+Set `FIT_TRACKR_ANDROID_URL` before syncing to use a different deployment.
+
+```sh
+npm ci
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+Install `android/app/build/outputs/apk/debug/app-debug.apk`, open a workout,
+tap **Timer**, and allow notifications. Expand the notification to access
+**1 min**, **2 min**, **2:30**, and **3 min**. The running timer shows
+**−10 sec**, **Stop**, and **+30 sec**. Lock-screen visibility follows Android
+notification settings. On Android 12 and later, allowing **Alarms & reminders**
+for Fit Trackr makes the rest-finished alert more precise while the device sleeps.

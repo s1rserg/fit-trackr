@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Check, LoaderCircle, Timer, Trash2, X } from "lucide-react";
 
 import { useTimerActions } from "@/components/timer-context";
@@ -22,24 +22,43 @@ export function ActiveWorkoutForm({ workout }: ActiveWorkoutFormProps) {
   } = useActiveWorkoutForm(workout);
 
   const clearDialog = useRef<HTMLDialogElement>(null);
-  const { openTimer } = useTimerActions();
+  const { openTimer, setCurrentExercise } = useTimerActions();
   const meta = WORKOUT_METADATA[workout.type];
+
+  const firstExercise = exerciseCards[0]?.name ?? "";
+  useEffect(() => {
+    setCurrentExercise(firstExercise);
+    return () => setCurrentExercise(null);
+  }, [firstExercise, setCurrentExercise]);
 
   const handleJumpToExercise = useCallback((targetIndex: number) => {
     const targetElement = document.getElementById(`exercise-card-${targetIndex}`);
     if (targetElement) {
+      setCurrentExercise(targetElement.dataset.exerciseName ?? "");
       targetElement.scrollIntoView({ behavior: "smooth", block: "center" });
       targetElement.classList.add("ring-2", "ring-emerald-500/80");
       setTimeout(() => {
         targetElement.classList.remove("ring-2", "ring-emerald-500/80");
       }, 2500);
     }
-  }, []);
+  }, [setCurrentExercise]);
 
   const totalExercisesCount = exerciseCards.length;
 
   return (
-    <form onSubmit={onSubmit} className="flex min-h-full flex-1 flex-col max-w-2xl mx-auto w-full">
+    <form
+      onSubmit={onSubmit}
+      onFocusCapture={(event) => {
+        const exercise = event.target.closest<HTMLElement>("[data-exercise-name]");
+        if (exercise) setCurrentExercise(exercise.dataset.exerciseName ?? "");
+      }}
+      onPointerDownCapture={(event) => {
+        if (!(event.target instanceof Element)) return;
+        const exercise = event.target.closest<HTMLElement>("[data-exercise-name]");
+        if (exercise) setCurrentExercise(exercise.dataset.exerciseName ?? "");
+      }}
+      className="flex min-h-full flex-1 flex-col max-w-2xl mx-auto w-full"
+    >
       {/* Sticky Header */}
       <div className="sticky top-0 z-20 mb-4 rounded-2xl p-4 athletic-card shadow-xl">
         <div className="flex items-center justify-between gap-3">

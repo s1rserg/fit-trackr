@@ -11,7 +11,7 @@ interface RestTimerProps {
   className?: string;
 }
 
-const PRESET_DURATIONS = [60, 90, 120, 180] as const;
+const PRESET_DURATIONS = [60, 120, 150, 180] as const;
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);

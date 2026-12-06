@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+
+import { getAndroidRestTimer, type NativeTimerSnapshot } from "./android-rest-timer";
 
 interface TimerState {
   targetEndTime: number | null;
@@ -21,6 +23,7 @@ export interface TimerActionsType {
   setIsMinimized: (minimized: boolean | ((prev: boolean) => boolean)) => void;
   openTimer: () => void;
   closeTimer: () => void;
+  setCurrentExercise: (exercise: string | null) => void;
 }
 
 interface TimerContextType extends TimerActionsType {
@@ -36,7 +39,7 @@ const STORAGE_KEY = "fittrackr_timer_state_v1";
 
 const DEFAULT_STATE: TimerState = {
   targetEndTime: null,
-  totalDuration: 90,
+  totalDuration: 120,
   pausedSeconds: null,
   isRunning: false,
   soundEnabled: true,
@@ -61,6 +64,49 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     }
     return DEFAULT_STATE;
   });
+
+  const [currentExercise, setCurrentExercise] = useState<string | null>(null);
+  const nativeRevision = useRef(0);
+
+  const applyNativeState = useCallback((snapshot: NativeTimerSnapshot) => {
+    if (snapshot.revision <= nativeRevision.current) return;
+    nativeRevision.current = snapshot.revision;
+    const running = snapshot.endTime > Date.now();
+    setState((previous) => ({
+      ...previous,
+      targetEndTime: running ? snapshot.endTime : null,
+      totalDuration: snapshot.duration,
+      pausedSeconds: running ? null : 0,
+      isRunning: running,
+    }));
+  }, []);
+
+  useEffect(() => {
+    const plugin = getAndroidRestTimer();
+    if (!plugin) return;
+    let disposed = false;
+    const subscription = plugin.addListener("timerChanged", (snapshot) => {
+      if (!disposed) applyNativeState(snapshot);
+    });
+    void subscription.catch(() => {});
+    return () => {
+      disposed = true;
+      void subscription.then((listener) => listener.remove()).catch(() => {});
+    };
+  }, [applyNativeState]);
+
+  useEffect(() => {
+    const plugin = getAndroidRestTimer();
+    if (!plugin) return;
+    void plugin.sync({
+      revision: nativeRevision.current,
+      endTime: state.targetEndTime ?? 0,
+      duration: state.totalDuration,
+      visible: state.isOpen && currentExercise !== null,
+      exercise: currentExercise ?? "",
+      sound: state.soundEnabled,
+    }).then(applyNativeState).catch(() => {});
+  }, [applyNativeState, currentExercise, state.isOpen, state.soundEnabled, state.targetEndTime, state.totalDuration]);
 
   const [timeLeft, setTimeLeft] = useState<number>(() => {
     if (state.isRunning && state.targetEndTime) {
@@ -271,8 +317,9 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       setIsMinimized,
       openTimer,
       closeTimer,
+      setCurrentExercise,
     }),
-    [startPreset, togglePlayPause, resetTimer, addTime, setSoundEnabled, setIsMinimized, openTimer, closeTimer],
+    [startPreset, togglePlayPause, resetTimer, addTime, setSoundEnabled, setIsMinimized, openTimer, closeTimer, setCurrentExercise],
   );
 
   const contextValue = useMemo<TimerContextType>(
