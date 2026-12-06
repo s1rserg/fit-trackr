@@ -124,10 +124,7 @@ final class RestTimerNotification {
             new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         RemoteViews expanded = new RemoteViews(context.getPackageName(), R.layout.rest_timer_notification);
         expanded.setTextViewText(R.id.rest_exercise, title);
-        expanded.setViewVisibility(R.id.rest_countdown, running ? View.VISIBLE : View.GONE);
         if (running) {
-            expanded.setChronometer(R.id.rest_countdown, SystemClock.elapsedRealtime() + remaining, null, true);
-            expanded.setChronometerCountDown(R.id.rest_countdown, true);
             button(context, expanded, 0, "−10 sec", "subtract");
             button(context, expanded, 1, "Stop", STOP);
             button(context, expanded, 2, "+30 sec", "extend");
