@@ -1,9 +1,12 @@
+import localFont from "next/font/local";
 import type { Metadata, Viewport } from "next";
 
 import "@/app/globals.css";
 import { RestTimer } from "@/components/rest-timer";
 import { OfflineSetup } from "@/components/offline-setup";
 import { TimerProvider } from "@/components/timer-context";
+
+const display = localFont({ src: "./fonts/SpaceGrotesk_700Bold.ttf", weight: "700", variable: "--display" });
 
 export const metadata: Metadata = {
   title: "FitTrackr • Full Body Split",
@@ -29,14 +32,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090712",
+  themeColor: "#0b0d10",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={`dark ${display.variable}`}>
       <body className="font-sans">
         <TimerProvider>
           <OfflineSetup />

@@ -36,32 +36,32 @@ export function ExerciseProgressChart({ series }: ExerciseProgressChartProps) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl border border-purple-500/20 bg-purple-950/30 p-3">
-          <p className="text-[10px] uppercase tracking-wider font-semibold text-purple-300">Current</p>
+        <div className="rounded-2xl border border-white/10 bg-zinc-800/30 p-3">
+          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Current</p>
           <p className="mt-0.5 font-mono text-base font-extrabold text-white">
             {series.currentValue} {metricLabel}
           </p>
-          <p className="text-[11px] text-purple-300/70">
+          <p className="text-[11px] text-muted-foreground">
             {series.currentWeight}kg × {series.currentReps}r
           </p>
         </div>
-        <div className="rounded-2xl border border-purple-500/20 bg-purple-950/30 p-3">
+        <div className="rounded-2xl border border-white/10 bg-zinc-800/30 p-3">
           <p className="text-[10px] uppercase tracking-wider font-semibold text-amber-400">Personal Best</p>
           <p className="mt-0.5 font-mono text-base font-extrabold text-white">
             {series.bestValue} {metricLabel}
           </p>
-          <p className="text-[11px] text-purple-300/70">
+          <p className="text-[11px] text-muted-foreground">
             {series.bestWeight}kg × {series.bestReps}r
           </p>
         </div>
-        <div className="rounded-2xl border border-purple-500/20 bg-purple-950/30 p-3">
-          <p className="text-[10px] uppercase tracking-wider font-semibold text-purple-300">Entries</p>
+        <div className="rounded-2xl border border-white/10 bg-zinc-800/30 p-3">
+          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Entries</p>
           <p className="mt-0.5 font-mono text-base font-extrabold text-white">{series.entriesCount}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-purple-500/20 bg-secondary/20 p-4">
-        <div className="mb-2 flex items-center justify-between text-[11px] font-mono text-purple-300/70">
+      <div className="rounded-2xl border border-white/10 bg-secondary/20 p-4">
+        <div className="mb-2 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
           <span>Min: {minValue} {metricLabel}</span>
           <span>Max: {maxValue} {metricLabel}</span>
         </div>
@@ -74,15 +74,15 @@ export function ExerciseProgressChart({ series }: ExerciseProgressChartProps) {
         >
           <defs>
             <linearGradient id={`gradient-${series.name.replace(/\s+/g, "-")}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#a855f7" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#c5fa59" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#c5fa59" stopOpacity="0.0" />
             </linearGradient>
           </defs>
           <line x1="0" y1={height} x2={width} y2={height} stroke="rgba(168, 85, 247, 0.2)" strokeDasharray="3 3" />
           <polyline
             fill="none"
             points={polylinePoints}
-            stroke="#a855f7"
+            stroke="#c5fa59"
             strokeWidth="3.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -104,14 +104,14 @@ export function ExerciseProgressChart({ series }: ExerciseProgressChartProps) {
                 cx={x}
                 cy={y}
                 r="4.5"
-                className="fill-emerald-400 stroke-purple-950"
+                className="fill-primary stroke-background"
                 strokeWidth="2.5"
               />
             );
           })}
         </svg>
 
-        <div className="mt-2 flex items-center justify-between text-[11px] text-purple-300/60 font-mono">
+        <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
           <span>
             {new Intl.DateTimeFormat("en-US", {
               day: "numeric",

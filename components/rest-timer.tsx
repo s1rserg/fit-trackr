@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { Minus, Pause, Play, RotateCcw, Timer, Volume2, VolumeX, X } from "lucide-react";
 
@@ -11,7 +12,7 @@ interface RestTimerProps {
   className?: string;
 }
 
-const PRESET_DURATIONS = [60, 120, 150, 180] as const;
+const PRESET_DURATIONS = [60, 90, 120, 150, 180] as const;
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -41,7 +42,8 @@ export function RestTimer({ className }: RestTimerProps) {
     return ((totalDuration - timeLeft) / totalDuration) * 100;
   }, [totalDuration, timeLeft]);
 
-  if (!isOpen) return null;
+  const inSession = usePathname().startsWith("/workouts/");
+  if (!isOpen || (inSession && isMinimized)) return null;
 
   if (isMinimized) {
     return (
@@ -53,7 +55,7 @@ export function RestTimer({ className }: RestTimerProps) {
           className,
         )}
       >
-        <Timer className="h-4 w-4 shrink-0 text-emerald-400" />
+        <Timer className="h-4 w-4 shrink-0 text-primary" />
         <span className="font-mono text-sm font-bold">{formatTime(timeLeft)}</span>
       </button>
     );
@@ -126,7 +128,7 @@ export function RestTimer({ className }: RestTimerProps) {
         {/* Minimal Progress Track */}
         <div className="w-full bg-zinc-800 h-1.5 rounded-full mt-2.5 overflow-hidden">
           <div
-            className="h-full bg-emerald-500 transition-all duration-1000 ease-linear"
+            className="h-full bg-primary transition-all duration-1000 ease-linear"
             style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
           />
         </div>
@@ -138,10 +140,10 @@ export function RestTimer({ className }: RestTimerProps) {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => addTime(-10)}
+          onClick={() => addTime(-15)}
           className="h-9 px-2.5 rounded-lg border-zinc-700 bg-zinc-900 text-xs font-mono font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
         >
-          -10s
+          −15s
         </Button>
 
         <Button
@@ -152,7 +154,7 @@ export function RestTimer({ className }: RestTimerProps) {
             "h-11 w-11 p-0 rounded-xl flex items-center justify-center transition-transform active:scale-95 shadow-md",
             isRunning
               ? "bg-amber-500 hover:bg-amber-400 text-zinc-950"
-              : "bg-white hover:bg-zinc-200 text-zinc-950",
+              : "bg-primary hover:bg-primary/90 text-zinc-950",
           )}
           aria-label={isRunning ? "Pause timer" : "Start timer"}
         >
@@ -178,15 +180,15 @@ export function RestTimer({ className }: RestTimerProps) {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => addTime(30)}
+          onClick={() => addTime(15)}
           className="h-9 px-2.5 rounded-lg border-zinc-700 bg-zinc-900 text-xs font-mono font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
         >
-          +30s
+          +15s
         </Button>
       </div>
 
       {/* Presets */}
-      <div className="grid grid-cols-4 gap-1.5 mt-3 pt-2.5 border-t border-zinc-800">
+      <div className="grid grid-cols-5 gap-1.5 mt-3 pt-2.5 border-t border-zinc-800">
         {PRESET_DURATIONS.map((preset) => (
           <Button
             key={preset}

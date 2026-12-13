@@ -1,7 +1,8 @@
 "use client";
+import { Brand } from "@/components/brand";
 
 import { useActionState } from "react";
-import { LockKeyhole, Shield } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 
 import { authenticateWithPin, type AuthActionState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -28,11 +29,9 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-full flex-1 items-center">
       <Card className="w-full overflow-hidden">
-        <CardHeader className="bg-gradient-to-br from-primary/20 via-card to-card">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <Shield className="h-7 w-7" />
-          </div>
-          <CardTitle className="text-3xl">Unlock FitTrackr</CardTitle>
+        <CardHeader>
+          <Brand />
+          <CardTitle className="text-3xl">Unlock</CardTitle>
           <CardDescription>
             Enter your PIN to open the workout dashboard.
           </CardDescription>

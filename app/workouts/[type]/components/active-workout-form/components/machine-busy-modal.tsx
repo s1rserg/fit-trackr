@@ -141,14 +141,14 @@ export function MachineBusyModal({
           className={`rounded-xl p-3.5 border ${
             recommendation.shouldWait
               ? "bg-amber-950/30 border-amber-500/30 text-amber-200"
-              : "bg-emerald-950/30 border-emerald-500/30 text-emerald-200"
+              : "bg-emerald-950/30 border-primary/30 text-emerald-200"
           } space-y-2`}
         >
           <div className="flex items-center gap-2">
             {recommendation.shouldWait ? (
               <Clock className="h-4 w-4 text-amber-400 flex-shrink-0" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0" />
             )}
             <h4 className="text-sm font-bold uppercase tracking-wider">
               {recommendation.headline}

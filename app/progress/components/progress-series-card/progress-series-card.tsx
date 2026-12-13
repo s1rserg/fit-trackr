@@ -16,7 +16,7 @@ export function ProgressSeriesCard({ series }: ProgressSeriesCardProps) {
       : null;
 
   return (
-    <Card className="glass-card border border-purple-500/20 shadow-xl overflow-hidden rounded-3xl">
+    <Card className="glass-card border border-white/10 shadow-xl overflow-hidden rounded-3xl">
       <CardHeader className="p-5 pb-3">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -31,10 +31,10 @@ export function ProgressSeriesCard({ series }: ProgressSeriesCardProps) {
               )}
             </div>
             {series.description ? (
-              <p className="mt-1 text-xs text-purple-300/80">{series.description}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{series.description}</p>
             ) : null}
           </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 text-xs font-mono font-bold text-emerald-400">
+          <div className="flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-xs font-mono font-bold text-primary">
             <TrendingUp className="h-3.5 w-3.5" />
             {delta === null
               ? "Baseline"
@@ -44,7 +44,7 @@ export function ProgressSeriesCard({ series }: ProgressSeriesCardProps) {
       </CardHeader>
       <CardContent className="p-5 pt-1">
         <ExerciseProgressChart series={series} />
-        <div className="mt-3.5 flex items-center gap-2 text-xs text-purple-300/70 font-medium">
+        <div className="mt-3.5 flex items-center gap-2 text-xs text-muted-foreground font-medium">
           <Activity className="h-3.5 w-3.5 text-primary" />
           <span>
             Working set: <strong className="text-white">{series.currentWeight} kg × {series.currentReps} reps</strong>

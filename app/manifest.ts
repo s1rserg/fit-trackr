@@ -5,8 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "FitTrackr",
     short_name: "FitTrackr",
     display: "standalone",
-    background_color: "#09090b",
-    theme_color: "#09090b",
+    background_color: "#0b0d10",
+    theme_color: "#0b0d10",
     start_url: "/",
     icons: [
       {

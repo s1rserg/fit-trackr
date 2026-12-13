@@ -31,7 +31,7 @@ export function HistoryWorkoutCard({
       <div className="flex items-start justify-between gap-3 border-b border-zinc-800/80 pb-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+            <span className="text-xs uppercase font-mono font-bold tracking-wider text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
               Session #{sessionNumber}
             </span>
             <span className="text-xs font-semibold text-zinc-300">

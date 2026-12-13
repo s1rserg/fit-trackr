@@ -15,13 +15,13 @@ export default async function ProgressPage() {
   return (
     <main className="flex flex-1 flex-col gap-5 max-w-2xl mx-auto w-full pb-8">
       <div className="flex items-center gap-3">
-        <Button asChild variant="ghost" size="icon" className="h-10 w-10 rounded-2xl text-purple-300 hover:bg-purple-950/40">
+        <Button asChild variant="ghost" size="icon" className="h-10 w-10 rounded-2xl text-muted-foreground hover:bg-zinc-800/40">
           <Link href="/" aria-label="Back to dashboard">
             <ArrowLeft className="h-5 w-5" />
           </Link>
         </Button>
         <div>
-          <p className="text-xs uppercase tracking-[0.24em] font-semibold text-purple-400">Analytics</p>
+          <p className="text-xs uppercase tracking-[0.24em] font-semibold text-primary">Analytics</p>
           <h1 className="text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
             <ChartNoAxesCombined className="h-6 w-6 text-primary" /> Exercise Progress
           </h1>
@@ -29,8 +29,8 @@ export default async function ProgressPage() {
       </div>
 
       {progress.length === 0 ? (
-        <Card className="glass-card border border-purple-500/20 p-6">
-          <CardContent className="p-0 text-center text-sm text-purple-300/70">
+        <Card className="glass-card border border-white/10 p-6">
+          <CardContent className="p-0 text-center text-sm text-muted-foreground">
             No progress data yet. Complete a few workouts to see your strength charts grow!
           </CardContent>
         </Card>

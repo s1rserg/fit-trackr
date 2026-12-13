@@ -58,7 +58,7 @@ export function EditableDescription({
             disabled={isSaving}
             className="h-7 px-2.5 text-xs font-semibold text-white bg-zinc-800 hover:bg-zinc-700"
           >
-            {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />}
+            {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1 text-primary" />}
             Save
           </Button>
         </div>
@@ -75,9 +75,9 @@ export function EditableDescription({
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm text-zinc-400 leading-relaxed">
-          {description || <span className="italic text-zinc-600">No description. Double-click or double-tap to add cue...</span>}
+          {description || <span className="italic text-zinc-600">Add a technique cue</span>}
         </p>
-        <Edit3 className="h-3.5 w-3.5 text-zinc-600 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-0.5" />
+        <button type="button" className="ft-link" onClick={startEditing} aria-label="Edit technique cue"><Edit3 size={17}/></button>
       </div>
     </div>
   );

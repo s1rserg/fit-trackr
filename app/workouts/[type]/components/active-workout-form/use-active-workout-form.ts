@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useTimerActions } from "@/components/timer-context";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -23,6 +24,7 @@ import {
 
 export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
   const router = useRouter();
+  const {closeTimer}=useTimerActions();
   const [exerciseCards, setExerciseCards] = useState(workout.exercises);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -183,6 +185,7 @@ export function useActiveWorkoutForm(workout: ActiveWorkoutData) {
       }
 
       draftClosedRef.current = true;
+      closeTimer();
       clearActiveWorkoutDraft(workout.type);
       rememberCompletedWorkout(result.workout);
       navigator.serviceWorker?.controller?.postMessage({ type: "CACHE_WORKOUTS" });

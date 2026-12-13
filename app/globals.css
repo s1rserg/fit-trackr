@@ -3,25 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --background: 240 10% 3.9%;
+  --background: 216 19% 5%;
   --foreground: 0 0% 98%;
-  --card: 240 10% 6%;
+  --card: 218 14% 11%;
   --card-foreground: 0 0% 98%;
-  --popover: 240 10% 6%;
+  --popover: 218 14% 11%;
   --popover-foreground: 0 0% 98%;
-  --primary: 0 0% 98%;
+  --primary: 79.875 94.152% 66.47%;
   --primary-foreground: 240 5.9% 10%;
   --secondary: 240 3.7% 15.9%;
   --secondary-foreground: 0 0% 98%;
   --muted: 240 3.7% 12%;
-  --muted-foreground: 240 5% 64.9%;
-  --accent: 142 71% 45%;
-  --accent-foreground: 144 100% 98%;
+  --muted-foreground: 214 14% 71%;
+  --accent: 79.875 94.152% 66.47%;
+  --accent-foreground: 216 19% 5%;
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 0 0% 98%;
   --border: 240 3.7% 15.9%;
   --input: 240 3.7% 15.9%;
-  --ring: 240 5% 64.9%;
+  --ring: 214 14% 71%;
   --radius: 1rem;
 }
 
@@ -35,42 +35,65 @@ html {
 
 body {
   @apply min-h-screen bg-background text-foreground antialiased selection:bg-zinc-800 selection:text-white;
-  background-color: #09090b;
+  background-color: #0b0d10;
   position: relative;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background-image: radial-gradient(circle at 50% 0%, rgba(39, 39, 42, 0.25) 0%, transparent 60%);
+h1,
+h2,
+.ft-title {
+  font-family: var(--display), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
-
-/* Modern Minimalist Athletic Card Styling */
-.athletic-card {
-  background: rgba(18, 18, 22, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(39, 39, 42, 0.8);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+button,
+a {
+  touch-action: manipulation;
 }
-
+:focus-visible {
+  outline: 2px solid #c5fa59;
+  outline-offset: 2px;
+}
+.athletic-card,
 .athletic-card-interactive {
-  background: rgba(22, 22, 26, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(39, 39, 42, 0.8);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #181b20;
+  border: 1px solid #ffffff0d;
 }
-
 .athletic-card-interactive:hover {
-  background: rgba(28, 28, 34, 0.9);
-  border-color: rgba(82, 82, 91, 0.7);
-  transform: translateY(-1px);
+  background: #20242b;
 }
-
+.ft-row {
+  @apply flex items-center justify-between gap-2;
+}
+.ft-link {
+  @apply min-h-11 text-sm font-semibold text-primary;
+}
+.ft-label {
+  @apply text-xs uppercase font-bold tracking-widest text-muted-foreground;
+}
+.ft-action {
+  @apply flex w-full items-center justify-center gap-2 min-h-14 bg-primary text-primary-foreground rounded-xl text-lg font-bold disabled:opacity-50 active:brightness-90;
+}
+.ft-action {
+  font-family: var(--display), sans-serif;
+}
+.ft-key {
+  @apply rounded-xl min-h-11 bg-[#2b3037] px-3 text-sm font-semibold active:bg-zinc-600;
+}
+.ft-footer {
+  @apply fixed bottom-0 inset-x-0 z-30 border-t border-white/10 bg-[#0b0d10] px-4 pt-1;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+.ft-key.rounded-full {
+  border-radius: 50%;
+}
+.ft-label.text-primary {
+  color: #c5fa59;
+}
+.ft-input {
+  @apply w-full min-w-0 rounded-xl bg-black/25 p-3 text-base;
+  scroll-margin-bottom: 12rem;
+}
 /* Utility to remove arrows in number inputs */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
@@ -88,7 +111,7 @@ input[type="number"] {
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #0b0d10;
 }
 ::-webkit-scrollbar-thumb {
   background: #27272a;

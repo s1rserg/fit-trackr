@@ -1,28 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  CalendarDays,
-  ChevronRight,
-  ChartNoAxesCombined,
-  Dumbbell,
-  History,
-} from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { Brand } from "@/components/brand";
+import { readActiveWorkoutDraft } from "./workouts/[type]/components/active-workout-form/storage";
+import { ChartNoAxesCombined, ChevronRight, History } from "lucide-react";
 import {
   readCompletedWorkout,
   rememberCompletedWorkout,
   type CompletedWorkoutSummary,
 } from "@/features/workouts/completed-workout-storage";
-import {
-  ROUTES,
-  WORKOUT_METADATA,
-  WORKOUT_TYPES,
-  type WorkoutType,
-} from "@/features/workouts/constants";
-import { cn } from "@/lib/utils";
+import { ROUTES, WORKOUT_METADATA, WORKOUT_TYPES, type WorkoutType } from "@/features/workouts/constants";
 
 import { formatShortDateTime } from "./utils/format-date";
 
@@ -41,11 +28,13 @@ export function WorkoutDashboard({
   serverWorkoutDateLabel: string | null;
   totalSessionsCount: number;
 }) {
+  const [drafts, setDrafts] = useState<WorkoutType[]>([]);
   const [offline, setOffline] = useState(false);
   const [cachedWorkout, setCachedWorkout] = useState<CompletedWorkoutSummary | null>(null);
 
   useEffect(() => {
     const update = () => {
+      setDrafts(Object.values(WORKOUT_TYPES).filter((type) => readActiveWorkoutDraft(type)));
       setOffline(!navigator.onLine);
       setCachedWorkout(readCompletedWorkout());
     };
@@ -63,7 +52,9 @@ export function WorkoutDashboard({
     };
   }, [serverWorkout]);
 
-  const newerCachedWorkout = offline && cachedWorkout &&
+  const newerCachedWorkout =
+    offline &&
+    cachedWorkout &&
     (!serverWorkout || Date.parse(cachedWorkout.dateCompleted) > Date.parse(serverWorkout.dateCompleted))
       ? cachedWorkout
       : null;
@@ -73,133 +64,55 @@ export function WorkoutDashboard({
     ? formatShortDateTime(newerCachedWorkout.dateCompleted)
     : serverWorkoutDateLabel;
 
+  const focus = drafts[0] ?? nextWorkoutType;
   return (
-    <main className="flex flex-1 flex-col gap-5 max-w-2xl mx-auto w-full pb-8">
-      {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl p-5 athletic-card shadow-lg">
-        <div className="flex items-center justify-between mb-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold uppercase bg-zinc-800 text-zinc-300 border border-zinc-700">
-            <Dumbbell className="h-3 w-3" /> Fit Trackr
-          </span>
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            {totalSessionsCount} Sessions Logged
-          </span>
-        </div>
-
-        <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
-          Workout Dashboard
-        </h1>
-        <p className="text-xs text-zinc-400 mt-0.5">
-          Full Body A / B / C split. Progressive overload and volume tracking.
+    <main className="space-y-6">
+      <header className="ft-row">
+        <Brand />
+        <span className="text-sm text-muted-foreground">
+          {offline ? "Offline" : `${totalSessionsCount} sessions`}
+        </span>
+      </header>
+      <section className="athletic-card rounded-3xl p-5">
+        <p className="ft-label text-primary">{drafts.length ? "In progress" : "Up next"}</p>
+        <h1 className="mt-3 text-4xl">{WORKOUT_METADATA[focus].title}</h1>
+        <p className="mb-6 mt-1 text-muted-foreground">{WORKOUT_METADATA[focus].subtitle}</p>
+        <a href={ROUTES.WORKOUT(focus)} className="ft-action">
+          {drafts.length ? "Resume" : "Start"} workout <ChevronRight size={20} />
+        </a>
+      </section>
+      {lastWorkout && (
+        <p className="text-sm text-muted-foreground">
+          Last completed · Full Body {lastWorkout.type} · {lastWorkoutDateLabel}
         </p>
-
-        {/* Last Completed Banner */}
-        <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400">
-              <CalendarDays className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-[10px] uppercase font-mono tracking-wider text-zinc-500">
-                Last Completed
-              </p>
-              {lastWorkout ? (
-                <p className="text-xs font-semibold text-zinc-200">
-                  Workout {lastWorkout.type} • {lastWorkoutDateLabel}
-                </p>
-              ) : (
-                <p className="text-xs text-zinc-500">No completed workouts yet</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Routine Selection Cards */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
-            Select Routine
-          </h2>
-          <span className="text-[11px] text-zinc-500 font-mono">3 Routines</span>
-        </div>
-
-        {(Object.values(WORKOUT_TYPES) as readonly WorkoutType[]).map((type) => {
-          const isNext = nextWorkoutType === type;
-          const meta = WORKOUT_METADATA[type];
-
-          return (
-            <a key={type} href={ROUTES.WORKOUT(type)} className="block group">
-              <div
-                className={cn(
-                  "relative rounded-2xl p-4 athletic-card-interactive border transition-all",
-                  isNext
-                    ? "border-zinc-500/70 bg-zinc-900/90"
-                    : "border-zinc-800 bg-zinc-900/40",
-                )}
-              >
-                {isNext && (
-                  <span className="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[10px] uppercase font-mono font-bold bg-white text-zinc-950">
-                    Next Up
-                  </span>
-                )}
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3.5">
-                    <div
-                      className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center font-mono font-bold text-base",
-                        isNext
-                          ? "bg-white text-zinc-950 shadow-sm"
-                          : "bg-zinc-800 text-zinc-300 border border-zinc-700",
-                      )}
-                    >
-                      {type}
-                    </div>
-                    <div>
-                      <h3 className="text-base font-bold text-white group-hover:text-zinc-200 transition-colors">
-                        {meta.title}
-                      </h3>
-                      <p className="text-xs text-zinc-400 font-medium">
-                        {meta.subtitle}
-                      </p>
-                    </div>
-                  </div>
-
-                  <ChevronRight className="h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
-                </div>
-              </div>
+      )}
+      <section>
+        <h2 className="ft-label mb-2">Other routines</h2>
+        {Object.values(WORKOUT_TYPES)
+          .filter((t) => t !== focus)
+          .map((t) => (
+            <a key={t} className="ft-row border-b py-4" href={ROUTES.WORKOUT(t)}>
+              <span>
+                <span className="ft-title text-lg">{WORKOUT_METADATA[t].title}</span>
+                <span className="block text-sm text-muted-foreground">{WORKOUT_METADATA[t].subtitle}</span>
+              </span>
+              <span className="ft-row text-primary">
+                {drafts.includes(t) ? "Resume" : t === nextWorkoutType ? "Up next" : ""}
+                <ChevronRight size={18} />
+              </span>
             </a>
-          );
-        })}
-      </div>
-
-      {/* Navigation Buttons */}
-      <div className="grid grid-cols-2 gap-3 pt-1">
-        <Button
-          asChild
-          variant="outline"
-          size="lg"
-          className="h-12 rounded-xl border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 hover:text-white text-zinc-300 font-medium text-xs"
-        >
-          <Link href={ROUTES.HISTORY}>
-            <History className="mr-2 h-4 w-4 text-zinc-400" />
-            Workout History
-          </Link>
-        </Button>
-
-        <Button
-          asChild
-          variant="outline"
-          size="lg"
-          className="h-12 rounded-xl border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 hover:text-white text-zinc-300 font-medium text-xs"
-        >
-          <Link href={ROUTES.PROGRESS}>
-            <ChartNoAxesCombined className="mr-2 h-4 w-4 text-zinc-400" />
-            Exercise Progress
-          </Link>
-        </Button>
-      </div>
+          ))}
+      </section>
+      <nav className="grid grid-cols-2 gap-3">
+        <a className="ft-key flex items-center justify-center gap-2" href={ROUTES.HISTORY}>
+          <History size={17} />
+          History
+        </a>
+        <a className="ft-key flex items-center justify-center gap-2" href={ROUTES.PROGRESS}>
+          <ChartNoAxesCombined size={17} />
+          Progress
+        </a>
+      </nav>
     </main>
   );
 }

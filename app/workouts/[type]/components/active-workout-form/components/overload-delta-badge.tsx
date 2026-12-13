@@ -32,7 +32,7 @@ export const OverloadDeltaBadge = memo(function OverloadDeltaBadge({
   if (topCurrentWeight > topPreviousWeight && topPreviousWeight > 0) {
     const delta = Math.round((topCurrentWeight - topPreviousWeight) * 10) / 10;
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-xs font-semibold bg-emerald-950/50 text-emerald-400 border border-emerald-500/30">
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-xs font-semibold bg-primary/10 text-primary border border-primary/30">
         +{delta} kg ↑
       </span>
     );
@@ -67,7 +67,7 @@ export const OverloadDeltaBadge = memo(function OverloadDeltaBadge({
 
       if (deltaReps > 0) {
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-xs font-semibold bg-emerald-950/50 text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-xs font-semibold bg-primary/10 text-primary border border-primary/30">
             +{deltaReps} rep{deltaReps > 1 ? "s" : ""} ↑
           </span>
         );
@@ -96,7 +96,7 @@ export const OverloadDeltaBadge = memo(function OverloadDeltaBadge({
 
     if (deltaReps > 0) {
       return (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-xs font-semibold bg-emerald-950/50 text-emerald-400 border border-emerald-500/30">
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-xs font-semibold bg-primary/10 text-primary border border-primary/30">
           +{deltaReps} rep{deltaReps > 1 ? "s" : ""} ↑
         </span>
       );
