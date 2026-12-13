@@ -42,8 +42,8 @@ export default function RootLayout({
     <html lang="en" className={`dark ${display.variable}`}>
       <body className="font-sans">
         <TimerProvider>
-          <OfflineSetup />
-          <div className="min-h-screen px-4 pb-8 pt-4">
+          <div className="min-h-screen px-4 pb-8 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
+            <OfflineSetup />
             <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-xl flex-col">
               {children}
             </div>

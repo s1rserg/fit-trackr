@@ -8,13 +8,8 @@ import { useTimerActions } from "@/components/timer-context";
 import { loggedSets, sessionSets, suggestedSet } from "@/features/workouts/domain/set-logger";
 import { WORKOUT_METADATA } from "@/features/workouts/constants";
 import type { WorkoutSetLog } from "@/features/workouts/types";
-import {
-  EditableDescription,
-  ExerciseHistorySheet,
-  MachineBusyModal,
-  OverloadDeltaBadge,
-  WorkoutLiveSummary,
-} from "./components";
+import { ExerciseHistorySheet, MachineBusyModal, OverloadDeltaBadge, WorkoutLiveSummary } from "./components";
+import { ExerciseOptions, REST_OPTIONS, STEP_OPTIONS } from "./components/exercise-options";
 import { SetControl } from "./components/set-controls";
 import { SessionTimer } from "./components/session-timer";
 import { QuickEntry } from "./components/quick-entry";
@@ -50,8 +45,8 @@ export function ActiveWorkoutForm({ workout }: ActiveWorkoutFormProps) {
   }, [card?.name, timer]);
   useEffect(() => {
     const [seconds, increment] = (localStorage.getItem(preferenceKey) ?? "").split("/").map(Number);
-    setRest([0, 60, 90, 120, 150, 180].includes(seconds) && increment ? seconds : 90);
-    setStep([0.5, 1, 1.25, 2, 2.5, 5, 10].includes(increment) ? increment : 2.5);
+    setRest(REST_OPTIONS.includes(seconds) && increment ? seconds : 90);
+    setStep(STEP_OPTIONS.includes(increment) ? increment : 2.5);
   }, [preferenceKey]);
   function preferences(seconds: number, increment: number) {
     setRest(seconds);
@@ -315,54 +310,15 @@ export function ActiveWorkoutForm({ workout }: ActiveWorkoutFormProps) {
                   onChange={(e) => form.setValue(`${path}.note`, e.target.value, { shouldDirty: true })}
                 />
               )}
-              <details key={card.exerciseId} className="text-sm text-muted-foreground">
-                <summary className="cursor-pointer py-3">
-                  Rest {rest ? rest + "s" : "off"} · {current.hasWarmup ? "Warm-up ✓" : "Warm-up"} · Technique
-                </summary>
-                <div className="ft-row flex-wrap">
-                  <label>
-                    Rest{" "}
-                    <select
-                      className="ft-key"
-                      value={rest}
-                      onChange={(e) => preferences(+e.target.value, step)}
-                    >
-                      {[0, 60, 90, 120, 150, 180].map((v) => (
-                        <option key={v} value={v}>
-                          {v ? v + "s" : "Off"}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {card.progressMetric === "weight" && (
-                    <label>
-                      Step{" "}
-                      <select
-                        className="ft-key"
-                        value={step}
-                        onChange={(e) => preferences(rest, +e.target.value)}
-                      >
-                        {[0.5, 1, 1.25, 2, 2.5, 5, 10].map((v) => (
-                          <option key={v} value={v}>
-                            {v} kg
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </div>
-                <label className="flex min-h-11 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={!!current.hasWarmup}
-                    onChange={(e) =>
-                      form.setValue(`${path}.hasWarmup`, e.target.checked, { shouldDirty: true })
-                    }
-                  />
-                  Warm-up completed
-                </label>
-                <EditableDescription exerciseId={card.exerciseId} initialDescription={card.description} />
-              </details>
+              <ExerciseOptions
+                key={card.exerciseId}
+                card={card}
+                rest={rest}
+                step={step}
+                onChange={preferences}
+                warm={!!current.hasWarmup}
+                onToggle={() => form.setValue(`${path}.hasWarmup`, !current.hasWarmup, { shouldDirty: true })}
+              />
             </>
           )}
           {panel === "history" && (

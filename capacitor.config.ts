@@ -10,6 +10,7 @@ const config: CapacitorConfig = {
   appId: "com.fittrackr.app",
   appName: "Fit Trackr",
   webDir: "public",
+  android: { adjustMarginsForEdgeToEdge: "auto", backgroundColor: "#0b0d10" },
   server: { url: new URL(site).origin },
 };
 
